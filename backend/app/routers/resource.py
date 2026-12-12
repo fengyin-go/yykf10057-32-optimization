@@ -94,5 +94,12 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    values = {
+        key: value
+        for key, value in (payload.values or {}).items()
+        if value not in (None, "")
+    }
+    if payload.remark and "remark" not in values:
+        values["remark"] = payload.remark
+    entry, message = service.run_action(entry_id, payload.action.strip(), values)
     return ActionResult(ok=entry is not None, message=message, entry=entry)

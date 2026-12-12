@@ -15,6 +15,9 @@ class Store:
         self.path = Path(os.environ.get("WORKBENCH_DB", "runtime/workbench.sqlite3"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.active = ContextVar("workbench_transaction", default=None)
+        self._initialise()
+
+    def _initialise(self):
         with closing(self.connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS modules (name TEXT PRIMARY KEY, records TEXT NOT NULL)"
@@ -26,6 +29,13 @@ class Store:
                     for name, rows in SEED_ROWS.items()
                 ],
             )
+
+    def reset(self, path):
+        """切换到指定数据库并重建示例数据；供测试隔离业务库使用。"""
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.active = ContextVar("workbench_transaction", default=None)
+        self._initialise()
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
